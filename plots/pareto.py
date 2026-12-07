@@ -45,9 +45,9 @@ class Plot(BasePlot):
             tags = ["GPU"] if s in gpu else []
             tags += ["pareto"] if s in frontier else []
             traces.append(dict(x=[speed[s]], y=[solved[s]], label=s, tags=tags,
-                               marker_size=16, **self.get_style(s)))
-        traces.append(dict(x=x, y=y, label="Pareto frontier", tags=["all"],
-                           color=(0, 0, 0, .5), marker=0, marker_size=0))
+                               **self.get_style(s)))
+        traces.append(dict(x=x, y=y, label="Pareto frontier",
+                           color=(0, 0, 0, .5), marker=0))
         return traces
 
     def get_metadata(self, df, tolerance):
@@ -55,6 +55,5 @@ class Plot(BasePlot):
         return {
             "title": f"Problems solved to {tolerance:g} vs speed",
             "xlabel": f"Median time relative to {ref}",
-            "ylabel": "Fraction of the problems solved",
-            "highlight": "pareto",
+            "ylabel": "Fraction of the problems solved"
         }
