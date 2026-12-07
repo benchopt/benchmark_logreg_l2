@@ -18,6 +18,7 @@ plot_configs:
         "visible":true,
         "labelled":true,
         "dimmed":false,
+        "marker":"circle",
       },{
         "terms":["Pareto frontier"],
         "visible":true,
@@ -31,6 +32,7 @@ plot_configs:
         "visible":true,
         "labelled":false,
         "dimmed":true,
+        "marker":"circle",
       }
     ]
   performance_profile:

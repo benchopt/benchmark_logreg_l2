@@ -37,12 +37,12 @@ class Plot(BasePlot):
                 y += [y[-1] if y else solved[s], solved[s]]
                 frontier.append(s)
         # Runs on a GPU node record their CUDA version.
-        gpu = set()
+        is_gpu = set()
         if "version-cuda" in df:
-            gpu = set(df.dropna(subset=["version-cuda"])["solver_name"])
+            is_gpu = set(df.dropna(subset=["version-cuda"])["solver_name"])
         traces = []
         for s in speed:
-            tags = ["GPU"] if s in gpu else []
+            tags = ["GPU"] if s in is_gpu else []
             tags += ["pareto"] if s in frontier else []
             traces.append(dict(x=[speed[s]], y=[solved[s]], label=s, tags=tags,
                                **self.get_style(s)))
