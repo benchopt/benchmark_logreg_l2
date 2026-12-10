@@ -1,12 +1,9 @@
-# Summary plots across the problems first, then the per-problem plots.
+# Summary plots across the problems, then the convergence curves per problem.
 plots:
   - pareto
   - profile_area
   - performance_profile
   - objective_curve
-  - bar_chart
-  - boxplot
-  - table
 
 plot_configs:
   pareto:
