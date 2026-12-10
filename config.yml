@@ -12,6 +12,29 @@ plot_configs:
   pareto:
     plot_kind: pareto
     scale: semilog-x
+    groups: [
+      {
+        "terms":["pareto"],
+        "visible":true,
+        "labelled":true,
+        "dimmed":false,
+        "marker":"circle",
+      },{
+        "terms":["Pareto frontier"],
+        "visible":true,
+        "labelled":false,
+        "dimmed":false,
+        "marker":"none",
+        "dash":"dot",
+        "width":3
+      },{
+        "terms":["all"],
+        "visible":true,
+        "labelled":false,
+        "dimmed":true,
+        "marker":"circle",
+      }
+    ]
   performance_profile:
     plot_kind: performance_profile
     scale: semilog-x
