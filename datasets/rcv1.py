@@ -8,7 +8,6 @@ from benchmark_utils.lmbd_cv import get_lmbd_cv
 
 class Dataset(BaseDataset):
     name = "rcv1"
-    is_sparse = True
 
     install_cmd = 'conda'
     requirements = ['pip::libsvmdata', "scikit-learn"]
