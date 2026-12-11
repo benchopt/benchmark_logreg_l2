@@ -1,7 +1,7 @@
 from benchopt import BasePlot
 
 from benchmark_utils.summary import (
-    TAUS, TOLERANCES, performance_profile, time_to_tolerance
+    TAUS, TOLERANCES, gpu_solvers, performance_profile, time_to_tolerance
 )
 
 
@@ -12,8 +12,10 @@ class Plot(BasePlot):
 
     def plot(self, df, tolerance):
         profile = performance_profile(time_to_tolerance(df, tolerance))
+        is_gpu = gpu_solvers(df)
         return [
-            dict(x=TAUS.tolist(), y=fraction, label=s, **self.get_style(s))
+            dict(x=TAUS.tolist(), y=fraction, label=s,
+                 tags=["GPU"] if s in is_gpu else [], **self.get_style(s))
             for s, fraction in profile.items()
         ]
 

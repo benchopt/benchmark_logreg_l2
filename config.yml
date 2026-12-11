@@ -11,6 +11,9 @@ plot_configs:
     scale: semilog-x
     groups: [
       {
+        "terms":["GPU"],
+        "marker":"square",
+      },{
         "terms":["pareto"],
         "visible":true,
         "labelled":true,
@@ -35,3 +38,4 @@ plot_configs:
   performance_profile:
     plot_kind: performance_profile
     scale: semilog-x
+    groups: [{"terms":["GPU"], "marker":"square"}]

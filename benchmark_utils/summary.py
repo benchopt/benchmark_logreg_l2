@@ -35,3 +35,10 @@ def performance_profile(times):
         solver: [(ratio[solver] <= tau).mean() for tau in TAUS]
         for solver in times.columns
     }
+
+
+def gpu_solvers(df):
+    """Solvers run on a GPU node, which records its CUDA version."""
+    if "version-cuda" not in df:
+        return set()
+    return set(df.dropna(subset=["version-cuda"])["solver_name"])

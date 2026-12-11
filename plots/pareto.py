@@ -2,7 +2,9 @@ from benchopt import BasePlot
 
 import numpy as np
 
-from benchmark_utils.summary import TOLERANCES, time_to_tolerance
+from benchmark_utils.summary import (
+    TOLERANCES, gpu_solvers, time_to_tolerance
+)
 
 
 def _reliability_speed(df, tolerance):
@@ -36,10 +38,7 @@ class Plot(BasePlot):
                 x += [speed[s], speed[s]]
                 y += [y[-1] if y else solved[s], solved[s]]
                 frontier.append(s)
-        # Runs on a GPU node record their CUDA version.
-        is_gpu = set()
-        if "version-cuda" in df:
-            is_gpu = set(df.dropna(subset=["version-cuda"])["solver_name"])
+        is_gpu = gpu_solvers(df)
         traces = []
         for s in speed:
             tags = ["GPU"] if s in is_gpu else []
