@@ -42,6 +42,7 @@ class Dataset(BaseDataset):
         # GPU solvers in float32 with dtype=float32.
         'dtype': ['float64'],
     }
+    # Metadata for fast skip
     # Too many features for the solvers forming a dense hessian.
     large = True
     # The smallest task, as the tests encode it with REVE on CPU.
