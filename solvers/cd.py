@@ -1,17 +1,9 @@
 from benchopt import BaseSolver
-from benchopt import safe_import_context
 
-with safe_import_context() as import_ctx:
-    import math
-    import numpy as np
-    from scipy import sparse
-    from numba import njit
-
-
-if import_ctx.failed_import:
-
-    def njit(f):  # noqa: F811
-        return f
+import math
+import numpy as np
+from scipy import sparse
+from numba import njit
 
 
 @njit
@@ -40,9 +32,14 @@ class Solver(BaseSolver):
 
     parameters = {
         'newton_step': [False, True],
-        }
+    }
 
-    def set_objective(self, X, y, lmbd):
+    def skip(self):
+        if self.objective_.fit_intercept:
+            return "no implemented with fit_intercept"
+        return None
+
+    def set_objective(self, X, y, lmbd, fit_intercept):
         self.y, self.lmbd = y, lmbd
 
         if sparse.issparse(X):
@@ -131,4 +128,4 @@ class Solver(BaseSolver):
         return w
 
     def get_result(self):
-        return self.w
+        return dict(beta=self.w)

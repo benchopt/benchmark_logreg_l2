@@ -1,28 +1,21 @@
-from benchopt import BaseSolver, safe_import_context
-from benchopt.utils.sys_info import _get_cuda_version
+from benchopt import BaseSolver
+from benchopt.helpers.requires_gpu import gpu_available
+from benchopt.stopping_criterion import SufficientProgressCriterion
 
-cuda_version = _get_cuda_version()
-if cuda_version is not None:
-    cuda_version = cuda_version.split("cuda_", 1)[1][:4]
+import numpy as np
+from scipy import sparse
 
-with safe_import_context() as import_ctx:
-    if cuda_version is None:
-        raise ImportError("cuml solver needs a nvidia GPU.")
-
-    import cudf
-    import numpy as np
-    from cuml.linear_model import LogisticRegression
+import cudf
+import cupy as cp
+import cupyx.scipy.sparse as cusparse
+from cuml.linear_model import LogisticRegression
 
 
 class Solver(BaseSolver):
     name = "cuml"
 
     install_cmd = "conda"
-    requirements = [
-        "rapidsai::rapids",
-        f"nvidia::cudatoolkit={cuda_version}",
-        "dask-sql",
-    ] if cuda_version is not None else []
+    requirements = ["pip::cuml"]
 
     parameters = {
         "solver": [
@@ -31,23 +24,51 @@ class Solver(BaseSolver):
     }
     parameter_template = "{solver}"
 
-    def set_objective(self, X, y, lmbd):
-        self.X, self.y, self.lmbd = X, y, lmbd
-        self.X = cudf.DataFrame(self.X.astype(np.float32))
-        self.y = cudf.Series((self.y > 0).astype(np.float32))
+    stopping_criterion = SufficientProgressCriterion(
+        eps=1e-12, patience=5, strategy='iteration'
+    )
+
+    def skip(self):
+        if not gpu_available(self):
+            return "cuml solver needs a nvidia GPU."
+        return None
+
+    def set_objective(self, X, y, lmbd, fit_intercept):
+        self.lmbd = lmbd
+
+        if sparse.issparse(X):
+            if sparse.isspmatrix_csc(X):
+                self.X = cusparse.csc_matrix(X)
+            elif sparse.isspmatrix_csr(X):
+                self.X = cusparse.csr_matrix(X)
+            else:
+                raise ValueError("Non suported sparse format")
+        else:
+            self.X = cudf.DataFrame(X.astype(np.float32))
+
+        self.y = cudf.Series((y > 0).astype(np.float32))
 
         self.clf = LogisticRegression(
-            fit_intercept=False,
+            fit_intercept=fit_intercept,
             C=1 / self.lmbd,
             penalty="l2",
             tol=1e-15,
-            solver=self.solver,
+            solver="qn",
             verbose=0,
         )
 
     def run(self, n_iter):
-        self.clf.solver_model.max_iter = n_iter
+        self.clf.max_iter = n_iter
         self.clf.fit(self.X, self.y)
 
     def get_result(self):
-        return self.clf.coef_.to_numpy().flatten()
+        if isinstance(self.clf.coef_, cp.ndarray):
+            coef = self.clf.coef_.get().flatten()
+            if self.clf.fit_intercept:
+                coef = np.r_[coef, self.clf.intercept_.get()]
+        else:
+            coef = self.clf.coef_.to_numpy().flatten()
+            if self.clf.fit_intercept:
+                coef = np.r_[coef, self.clf.intercept_.to_numpy()]
+
+        return dict(beta=coef.astype(np.float64))

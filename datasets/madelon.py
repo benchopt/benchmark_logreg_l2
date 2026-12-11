@@ -1,17 +1,33 @@
-from benchopt import BaseDataset, safe_import_context
+from benchopt import BaseDataset
 
+from libsvmdata import fetch_libsvm
+from sklearn.preprocessing import StandardScaler
 
-with safe_import_context() as import_ctx:
-    from libsvmdata import fetch_libsvm
+from benchmark_utils.lmbd_cv import get_lmbd_cv
 
 
 class Dataset(BaseDataset):
     name = "madelon"
 
     install_cmd = 'conda'
-    requirements = ['pip:libsvmdata']
+    requirements = ['pip::libsvmdata', 'scikit-learn']
+
+    parameters = {
+        'scaled': [True, False]
+    }
 
     def get_data(self):
         X, y = fetch_libsvm("madelon")
         X_test, y_test = fetch_libsvm("madelon_test")
-        return dict(X=X, y=y, X_test=X_test, y_test=y_test)
+
+        if self.scaled:
+            # column scaling
+            scaler = StandardScaler(with_mean=False)
+            X = scaler.fit_transform(X)
+            X_test = scaler.transform(X_test)
+
+        data = dict(
+            X=X, y=y, X_test=X_test, y_test=y_test,
+            lmbd_cv=get_lmbd_cv(self, X, y)
+        )
+        return data
