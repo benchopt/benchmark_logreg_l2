@@ -2,10 +2,13 @@ from benchopt import BaseDataset
 from benchopt.config import get_data_path
 
 import numpy as np
+import torch
+from open_eeg_bench.default_configs import backbones, datasets
+from open_eeg_bench.head import FlattenHead
 from sklearn.preprocessing import StandardScaler
+from torch.utils.data import ConcatDataset, DataLoader
 
 from benchmark_utils.lmbd_cv import get_lmbd_cv
-from benchmark_utils.oeb_reve import encode_reve
 
 
 class Dataset(BaseDataset):
@@ -43,12 +46,43 @@ class Dataset(BaseDataset):
     test_parameters = {'task': ['arithmetic_zyma2019']}
 
     def _encode(self):
-        """Encode the task windows with the frozen REVE encoder, once."""
+        """Encode the task windows with the frozen REVE encoder.
+
+        The features are computed once and cached in
+        ``<data_path>/open_eeg_bench/<task>_reve.npz``: the flattened encoder
+        tokens and the labels in {-1, 1}, for the train and validation
+        subjects (train) and for the test subjects (test).
+        """
         path = get_data_path("open_eeg_bench") / f"{self.task}_reve.npz"
         if path.exists():
             return path
 
-        features = encode_reve(self.task)
+        dataset = getattr(datasets, self.task)()
+        backbone = backbones.reve()
+        _, train, val, test, info = dataset.setup(
+            normalization=backbone.normalization
+        )
+        model = backbone.build(
+            n_chans=info["n_chans"], n_times=info["n_times"],
+            n_outputs=info["n_outputs"], sfreq=info["sfreq"],
+            chs_info=info["chs_info"],
+        )
+        FlattenHead().apply(
+            model, info["n_outputs"], backbone.head_module_name
+        )
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        model.to(device).eval()
+
+        features = {}
+        for split, windows in [("train", ConcatDataset([train, val])),
+                               ("test", test)]:
+            X, y = [], []
+            with torch.inference_mode():
+                for X_batch, y_batch, *_ in DataLoader(windows, batch_size=64):
+                    X.append(model(X_batch.to(device)).cpu().numpy())
+                    y.append(np.asarray(y_batch))
+            features[f"X_{split}"] = np.concatenate(X)
+            features[f"y_{split}"] = 2. * np.concatenate(y) - 1
 
         path.parent.mkdir(parents=True, exist_ok=True)
         np.savez(path, **features)
