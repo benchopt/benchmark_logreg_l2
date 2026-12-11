@@ -2,10 +2,12 @@ from benchopt import BaseDataset
 from benchopt.config import get_data_path
 
 import numpy as np
+# sklearn before torch: on macOS, torch's bundled libomp loaded first makes
+# conda's libomp abort with "OMP: Error #15".
+from sklearn.preprocessing import StandardScaler
 import torch
 from open_eeg_bench.default_configs import backbones, datasets
 from open_eeg_bench.head import FlattenHead
-from sklearn.preprocessing import StandardScaler
 from torch.utils.data import ConcatDataset, DataLoader
 
 from benchmark_utils.lmbd_cv import get_lmbd_cv
