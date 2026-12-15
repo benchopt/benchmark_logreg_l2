@@ -21,6 +21,10 @@ class Solver(BaseSolver):
     def skip(self):
         if self.gpu and not gpu_available(self):
             return "snapml[gpu=True] needs a GPU to run"
+        # The primal solver leaves the intercept at 0, and the dual one
+        # penalizes it, or does not converge once its column is rescaled.
+        if self.objective_.fit_intercept:
+            return "snapml cannot fit an unpenalized intercept"
         return None
 
     def set_objective(self, X, y, lmbd, fit_intercept):

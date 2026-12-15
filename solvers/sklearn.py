@@ -54,9 +54,12 @@ class Solver(BaseSolver):
                 random_state=42, eta0=.01, learning_rate="constant"
             )
         else:
+            # liblinear penalizes the intercept: scaling its constant column
+            # by 100 makes that penalty negligible. Other solvers ignore it.
             self.clf = LogisticRegression(
                 solver=self.solver, C=1 / self.lmbd,
-                fit_intercept=fit_intercept, tol=1e-15
+                fit_intercept=fit_intercept, tol=1e-15,
+                intercept_scaling=100
             )
 
     def run(self, n_iter):
